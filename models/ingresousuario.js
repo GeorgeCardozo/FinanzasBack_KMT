@@ -1,0 +1,27 @@
+'use strict';
+const {
+  Model
+} = require('sequelize');
+module.exports = (sequelize, DataTypes) => {
+  class IngresoUsuario extends Model {
+    /**
+     * Helper method for defining associations.
+     * This method is not a part of Sequelize lifecycle.
+     * The `models/index` file will call this method automatically.
+     */
+    static associate(models) {
+      // define association here
+    }
+  }
+  IngresoUsuario.init({
+    usu_id: DataTypes.INTEGER,
+    inu_periodicidad: DataTypes.INTEGER,
+    inu_fechacreacion: DataTypes.DATE,
+    tra_id: DataTypes.INTEGER,
+    inu_nombre: DataTypes.STRING
+  }, {
+    sequelize,
+    modelName: 'IngresoUsuario',
+  });
+  return IngresoUsuario;
+};

@@ -1,0 +1,21 @@
+const express = require('express');
+const app = express();
+const rutas = require('./src/routes/usuarios');
+const { sequelize } = require('./models');
+
+require('dotenv').config();
+
+app.use(express.json());
+app.use('/api', rutas);
+
+
+// Prueba conexión Sequelize
+sequelize.authenticate()
+  .then(() => console.log('Base de datos conectada'))
+  .catch(err => console.error('Error de conexión:', err));
+
+// Servidor
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => {
+  console.log(`Servidor escuchando en puerto ${PORT}`);
+});
