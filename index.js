@@ -2,11 +2,18 @@ const express = require('express');
 const app = express();
 const rutas = require('./src/routes/usuarios');
 const { sequelize } = require('./models');
+const cors = require('cors');
 
 require('dotenv').config();
 
+app.use(cors({
+  origin: '*', // tu frontend
+  exposedHeaders: ['Authorization'] // 👈 aquí exponemos el header
+}));
+
 app.use(express.json());
 app.use('/api', rutas);
+
 
 
 // Prueba conexión Sequelize
