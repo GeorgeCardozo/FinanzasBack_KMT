@@ -219,6 +219,15 @@ const actualizarPasswordConOTP = async (req, res) => {
     res.status(500).json({ error: 'Error al actualizar la contraseña' });
   }
 };
+const listarSufijos = async (req, res) => {
+  try {
+    const sufijos = await SufijoTelefono.findAll();
+    res.json(sufijos);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al obtener los sufijos' });
+  }
+};
 module.exports = {
   registerUser,
   login,
