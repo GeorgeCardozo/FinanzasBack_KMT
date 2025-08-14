@@ -113,26 +113,26 @@ const login = async (req, res) => {
   }
 };
 
-const validarCorreo = async (req, res) => {
-  const { usu_email } = req.body;
-  try {
-    const usuario = await Usuario.findOne({ where: { usu_email } });
-    if (usuario) {
-      return res.status(200).json({ registrado: true, message: 'Correo registrado' });
-    } else {
-      return res.status(404).json({ registrado: false, message: 'Correo no registrado' });
-    }
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({ message: 'Error al validar el correo' });
-  }
-};
+// const validarCorreo = async (req, res) => {
+//   const { usu_email } = req.body;
+//   try {
+//     const usuario = await Usuario.findOne({ where: { usu_email } });
+//     if (usuario) {
+//       return res.status(200).json({ registrado: true, message: 'Correo registrado' });
+//     } else {
+//       return res.status(401).json({ registrado: false, error: 'Correo no registrado' });
+//     }
+//   } catch (error) {
+//     console.error(error);
+//     return res.status(500).json({ error: 'Error al validar el correo' });
+//   }
+// };
 const enviarOTP = async (req, res) => {
   const { usu_email } = req.body;
   try {
     const usuario = await Usuario.findOne({ where: { usu_email } });
     if (!usuario) {
-      return res.status(404).json({ message: 'Correo no registrado' });
+      return res.status(404).json({ error: 'Correo no registrado' });
     }
 
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -151,9 +151,12 @@ const enviarOTP = async (req, res) => {
 
     // Configura tu transporter de nodemailer
     const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: { user: 'notificacionesfianzasapp@gmail.com', pass: 'tgsifwohozmkdxho' }
-    });
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
 
     await transporter.sendMail({
       from: 'Finanzas Personales notificacionesfianzasapp@gmail.com',
@@ -165,7 +168,28 @@ const enviarOTP = async (req, res) => {
     res.json({ message: 'Código OTP enviado al correo' });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Error al enviar OTP' });
+    res.status(500).json({ error: 'Error al enviar OTP' });
+  }
+};
+const verificarOTP = async (req, res) => {
+  const { usu_email, otp } = req.body;
+  try {
+    const otpRecord = await Otp.findOne({ where: { usu_email, otp } });
+    if (!otpRecord) {
+      return res.status(400).json({ valido: false, error: 'OTP inválido' });
+    }
+    if (otpRecord.expires < new Date()) {
+      return res.status(400).json({ valido: false, error: 'OTP expirado' });
+    }
+
+    // Extiende la expiración por otros 5 minutos
+    const nuevaExpiracion = new Date(Date.now() + 5 * 60 * 1000);
+    await otpRecord.update({ expires: nuevaExpiracion });
+
+    return res.json({ valido: true, message: 'OTP válido. Expiración extendida por 5 minutos.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al verificar OTP' });
   }
 };
 const actualizarPasswordConOTP = async (req, res) => {
@@ -174,11 +198,11 @@ const actualizarPasswordConOTP = async (req, res) => {
     // Busca el OTP
     const otpRecord = await Otp.findOne({ where: { usu_email, otp } });
     if (!otpRecord) {
-      return res.status(400).json({ message: 'OTP inválido' });
+      return res.status(400).json({ error: 'OTP inválido' });
     }
     // Verifica expiración
     if (otpRecord.expires < new Date()) {
-      return res.status(400).json({ message: 'OTP expirado' });
+      return res.status(400).json({ error: 'OTP expirado' });
     }
     // Hashea la nueva contraseña
     const hashedPassword = await bcrypt.hash(nueva_password, 10);
@@ -198,7 +222,8 @@ const actualizarPasswordConOTP = async (req, res) => {
 module.exports = {
   registerUser,
   login,
-  validarCorreo,
+  verificarOTP,
+  // validarCorreo,
   enviarOTP,
   actualizarPasswordConOTP
 };
