@@ -1,0 +1,1 @@
+const { Ingreso } = require('../../models');
