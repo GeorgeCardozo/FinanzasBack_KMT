@@ -4,6 +4,7 @@ const rutas = require('./src/routes/usuarios');
 const { sequelize } = require('./models');
 const cors = require('cors');
 const sufijosRoutes = require('./src/routes/sufijos');
+const ingresosRoutes = require('./src/routes/ingresos');
 
 require('dotenv').config();
 
@@ -15,6 +16,7 @@ app.use(cors({
 app.use(express.json());
 app.use('/api', rutas);
 app.use('/api/sufijos', sufijosRoutes);
+app.use('/api/ingresos', ingresosRoutes);
 
 
 // Prueba conexión Sequelize

@@ -10,7 +10,7 @@ module.exports = (sequelize, DataTypes) => {
      * The `models/index` file will call this method automatically.
      */
     static associate(models) {
-      // define association here
+      ValorIngreso.belongsTo(models.IngresoUsuario, { foreignKey: 'inu_id' });
     }
   }
   ValorIngreso.init({
