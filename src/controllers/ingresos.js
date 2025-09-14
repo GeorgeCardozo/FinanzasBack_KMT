@@ -1,5 +1,6 @@
 const { IngresoUsuario, ValorIngreso } = require('../../models');
-
+const cron = require('node-cron');
+const { Op } = require('sequelize');
 const crearIngreso = async (req, res) => {
   try {
     const { usu_id, inu_periodicidad, tra_id, inu_nombre, vai_valor, vai_fecha, cuis_id } = req.body;
@@ -110,5 +111,42 @@ const listarIngresos = async (req, res) => {
     res.status(500).json({ error: 'Error al obtener los ingresos' });
   }
 };
+// Tarea programada: se ejecuta cada día a las 00:01
+cron.schedule('1 0 * * *', async () => {
+  console.log('Ejecutando tarea diaria para generar ingresos automáticos...');
 
+  try {
+    // Busca todos los ingresos activos
+    const ingresos = await IngresoUsuario.findAll();
+
+    for (const ingreso of ingresos) {
+      // Busca el último valor registrado para este ingreso
+      const ultimoValor = await ValorIngreso.findOne({
+        where: { inu_id: ingreso.id },
+        order: [['vai_fecha', 'DESC']]
+      });
+
+      // Calcula la próxima fecha esperada según la periodicidad
+      let proximaFecha = ultimoValor ? new Date(ultimoValor.vai_fecha) : new Date(ingreso.inu_fechacreacion);
+      proximaFecha.setDate(proximaFecha.getDate() + ingreso.inu_periodicidad);
+
+      // Si la próxima fecha es hoy o ya pasó, crea un nuevo valor
+      const hoy = new Date();
+      hoy.setHours(0,0,0,0);
+      proximaFecha.setHours(0,0,0,0);
+
+      if (proximaFecha <= hoy) {
+        await ValorIngreso.create({
+          vai_valor: ultimoValor ? ultimoValor.vai_valor : '0', // Puedes ajustar el valor según tu lógica
+          inu_id: ingreso.id,
+          vai_fecha: hoy,
+          cuis_id: ultimoValor ? ultimoValor.cuis_id : null
+        });
+        console.log(`Ingreso automático generado para ingreso ID ${ingreso.id} en fecha ${hoy.toISOString().slice(0,10)}`);
+      }
+    }
+  } catch (error) {
+    console.error('Error en la tarea programada:', error);
+  }
+});
 module.exports = { crearIngreso, actualizarIngreso, eliminarIngreso, listarIngresos };
