@@ -3,22 +3,20 @@ const cron = require('node-cron');
 const { Op } = require('sequelize');
 const crearIngreso = async (req, res) => {
   try {
-    const { usu_id, inu_periodicidad, tra_id, inu_nombre, vai_valor, vai_fecha, cuis_id } = req.body;
+    const { usu_id, inu_periodicidad, cai_id, inu_nombre, vai_valor, vai_fecha, cuis_id } = req.body;
 
-    if (!usu_id || !inu_nombre || !vai_valor) {
+    if (!usu_id || !inu_nombre || !vai_valor || !cai_id) {
       return res.status(400).json({ error: 'Faltan campos obligatorios' });
     }
 
-    // Crea el ingreso
     const ingreso = await IngresoUsuario.create({
       usu_id,
       inu_periodicidad,
       inu_fechacreacion: new Date(),
-      tra_id,
+      cai_id, 
       inu_nombre
     });
 
-    // Crea el valor asociado
     const valorIngreso = await ValorIngreso.create({
       vai_valor,
       inu_id: ingreso.id, 
@@ -36,10 +34,11 @@ const crearIngreso = async (req, res) => {
     res.status(500).json({ error: 'Error al guardar el ingreso y su valor' });
   }
 };
+
 const actualizarIngreso = async (req, res) => {
   try {
     const { id } = req.params;
-    const { inu_periodicidad, tra_id, inu_nombre, vai_valor, vai_fecha, cuis_id } = req.body;
+    const { inu_periodicidad, cai_id, inu_nombre, vai_valor, vai_fecha, cuis_id } = req.body;
 
     const ingreso = await IngresoUsuario.findByPk(id);
     if (!ingreso) {
@@ -48,11 +47,10 @@ const actualizarIngreso = async (req, res) => {
 
     await ingreso.update({
       inu_periodicidad,
-      tra_id,
+      cai_id, 
       inu_nombre
     });
 
-    // Busca el valor asociado
     let valorIngreso = await ValorIngreso.findOne({ where: { inu_id: id } });
     if (valorIngreso) {
       await valorIngreso.update({

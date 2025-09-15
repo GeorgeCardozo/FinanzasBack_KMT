@@ -17,7 +17,7 @@ module.exports = (sequelize, DataTypes) => {
     usu_id: DataTypes.INTEGER,
     inu_periodicidad: DataTypes.INTEGER,
     inu_fechacreacion: DataTypes.DATE,
-    tra_id: DataTypes.INTEGER,
+    cai_id: DataTypes.INTEGER,
     inu_nombre: DataTypes.STRING
   }, {
     sequelize,
