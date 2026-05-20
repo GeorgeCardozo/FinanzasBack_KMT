@@ -22,7 +22,8 @@ module.exports = (sequelize, DataTypes) => {
     usu_telefonoSufijo: DataTypes.STRING,
     usu_fechacreacion: DataTypes.DATE,
     usu_fechaactualizacion: DataTypes.DATE,
-    usu_fechaNacimiento: DataTypes.DATE
+    usu_fechaNacimiento: DataTypes.DATE,
+    usu_imagen: DataTypes.STRING
   }, {
   sequelize,
   modelName: 'Usuario',

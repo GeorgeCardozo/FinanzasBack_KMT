@@ -104,7 +104,8 @@ const login = async (req, res) => {
         usu_apellido: usuario.usu_apellido,
         usu_email: usuario.usu_email,
         usu_telefono: usuario.usu_telefono,
-        usu_fechaNacimiento: usuario.usu_fechaNacimiento
+        usu_fechaNacimiento: usuario.usu_fechaNacimiento,
+        usu_imagen: usuario.usu_imagen
       },
     });
   } catch (error) {
@@ -228,11 +229,84 @@ const listarSufijos = async (req, res) => {
     res.status(500).json({ error: 'Error al obtener los sufijos' });
   }
 };
+const actualizarPerfilUsuario = async (req, res) => {
+  try {
+    const { usu_id, usu_nombre, usu_apellido, usu_telefono, usu_fechaNacimiento, usu_imagen } = req.body;
+
+    if (!usu_id) {
+      return res.status(400).json({ error: 'El ID de usuario es obligatorio' });
+    }
+
+    const usuario = await Usuario.findByPk(usu_id);
+    if (!usuario) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
+    }
+
+    await usuario.update({
+      usu_nombre: usu_nombre !== undefined ? usu_nombre : usuario.usu_nombre,
+      usu_apellido: usu_apellido !== undefined ? usu_apellido : usuario.usu_apellido,
+      usu_telefono: usu_telefono !== undefined ? usu_telefono : usuario.usu_telefono,
+      usu_fechaNacimiento: usu_fechaNacimiento !== undefined ? usu_fechaNacimiento : usuario.usu_fechaNacimiento,
+      usu_imagen: usu_imagen !== undefined ? usu_imagen : usuario.usu_imagen,
+      usu_fechaactualizacion: new Date()
+    });
+
+    res.json({
+      message: 'Perfil actualizado correctamente',
+      usuario: {
+        usu_id: usuario.id,
+        usu_nombre: usuario.usu_nombre,
+        usu_apellido: usuario.usu_apellido,
+        usu_email: usuario.usu_email,
+        usu_telefono: usuario.usu_telefono,
+        usu_fechaNacimiento: usuario.usu_fechaNacimiento,
+        usu_imagen: usuario.usu_imagen
+      }
+    });
+  } catch (error) {
+    console.error('Error al actualizar perfil de usuario:', error);
+    res.status(500).json({ error: 'Error al actualizar el perfil de usuario' });
+  }
+};
+
+const actualizarPasswordUsuario = async (req, res) => {
+  try {
+    const { usu_id, passwordActual, nuevaPassword } = req.body;
+
+    if (!usu_id || !passwordActual || !nuevaPassword) {
+      return res.status(400).json({ error: 'Todos los campos son obligatorios' });
+    }
+
+    const usuario = await Usuario.findByPk(usu_id);
+    if (!usuario) {
+      return res.status(404).json({ error: 'Usuario no encontrado' });
+    }
+
+    const passwordValida = await bcrypt.compare(passwordActual, usuario.usu_password);
+    if (!passwordValida) {
+      return res.status(401).json({ error: 'La contraseña actual es incorrecta' });
+    }
+
+    const hashedPassword = await bcrypt.hash(nuevaPassword, 10);
+    await usuario.update({
+      usu_password: hashedPassword,
+      usu_fechaactualizacion: new Date()
+    });
+
+    res.json({ message: 'Contraseña actualizada correctamente' });
+  } catch (error) {
+    console.error('Error al cambiar contraseña de usuario:', error);
+    res.status(500).json({ error: 'Error al actualizar la contraseña' });
+  }
+};
+
 module.exports = {
   registerUser,
   login,
   verificarOTP,
   // validarCorreo,
   enviarOTP,
-  actualizarPasswordConOTP
+  actualizarPasswordConOTP,
+  actualizarPerfilUsuario,
+  actualizarPasswordUsuario
 };

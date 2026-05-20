@@ -1,23 +1,22 @@
 'use strict';
-const {
-  Model
-} = require('sequelize');
+const { Model } = require('sequelize');
 module.exports = (sequelize, DataTypes) => {
   class Categoria extends Model {
-    /**
-     * Helper method for defining associations.
-     * This method is not a part of Sequelize lifecycle.
-     * The `models/index` file will call this method automatically.
-     */
     static associate(models) {
       // define association here
     }
   }
   Categoria.init({
+    cai_id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true
+    },
     cai_nombre: DataTypes.STRING
   }, {
     sequelize,
     modelName: 'Categoria',
+    tableName: 'Categoria' // asegúrate que coincida con tu tabla
   });
   return Categoria;
 };

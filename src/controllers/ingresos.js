@@ -85,6 +85,8 @@ const eliminarIngreso = async (req, res) => {
     if (!ingreso) {
       return res.status(404).json({ error: 'Ingreso no encontrado' });
     }
+    // Delete associated value first to satisfy foreign key constraints
+    await ValorIngreso.destroy({ where: { inu_id: id } });
     await ingreso.destroy();
     res.json({ message: 'Ingreso eliminado correctamente' });
   } catch (error) {
@@ -147,4 +149,79 @@ cron.schedule('1 0 * * *', async () => {
     console.error('Error en la tarea programada:', error);
   }
 });
-module.exports = { crearIngreso, actualizarIngreso, eliminarIngreso, listarIngresos };
+
+const obtenerHistorialIngreso = async (req, res) => {
+  try {
+    const { inu_id } = req.params;
+    const historial = await ValorIngreso.findAll({
+      where: { inu_id },
+      order: [['vai_fecha', 'DESC']]
+    });
+
+    // Calculate stats
+    let total = 0;
+    let totalAnual = 0;
+    const currentYear = new Date().getFullYear();
+    const monthsWithData = new Set();
+
+    historial.forEach(item => {
+      const val = parseFloat(item.vai_valor) || 0;
+      total += val;
+
+      const date = new Date(item.vai_fecha);
+      if (date.getFullYear() === currentYear) {
+        totalAnual += val;
+      }
+      
+      const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+      monthsWithData.add(monthKey);
+    });
+
+    const numMonths = monthsWithData.size || 1;
+    const promedioMensual = total / numMonths;
+
+    res.json({
+      historial,
+      total,
+      totalAnual,
+      promedioMensual
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al obtener el historial del ingreso' });
+  }
+};
+
+const agregarValorHistorial = async (req, res) => {
+  try {
+    const { inu_id, vai_valor, vai_fecha, cuis_id } = req.body;
+
+    if (!inu_id || !vai_valor) {
+      return res.status(400).json({ error: 'Faltan campos obligatorios' });
+    }
+
+    const nuevoValor = await ValorIngreso.create({
+      vai_valor,
+      inu_id,
+      vai_fecha: vai_fecha || new Date(),
+      cuis_id
+    });
+
+    res.status(201).json({
+      message: 'Valor agregado al historial con éxito',
+      nuevoValor
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error al agregar el valor al historial' });
+  }
+};
+
+module.exports = {
+  crearIngreso,
+  actualizarIngreso,
+  eliminarIngreso,
+  listarIngresos,
+  obtenerHistorialIngreso,
+  agregarValorHistorial
+};
